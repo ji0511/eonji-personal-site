@@ -1,0 +1,15 @@
+{
+  "dependencies": {
+    "@simplewebauthn/browser": "^14.2.0",
+    "@simplewebauthn/server": "^14.2.1",
+    "better-sqlite3": "^13.2.0",
+    "dotenv": "^18.0.10",
+    "express": "^5.3.0",
+    "express-session": "^1.19.0"
+  },
+  "name": "webauthn-portfolio",
+  "type": "module",
+  "scripts": {
+    "start": "node src/server.js"
+  }
+}
