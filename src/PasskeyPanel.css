@@ -1,0 +1,183 @@
+﻿.passkey-section {
+  background: #f4f7fc;
+}
+
+.passkey-panel {
+  max-width: 850px;
+  margin: 35px auto 0;
+  padding: 35px;
+  background: #fff;
+  border: 1px solid #e6ebf3;
+  border-radius: 16px;
+  box-shadow: 0 12px 35px rgba(28, 48, 82, .06);
+}
+
+.passkey-panel h3,
+.passkey-panel h4 {
+  margin: 0 0 12px;
+  color: #17243b;
+}
+
+.passkey-panel p {
+  color: #64718a;
+  line-height: 1.7;
+}
+
+.passkey-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+}
+
+.passkey-status {
+  display: inline-block;
+  margin-bottom: 12px;
+  color: #456cb8;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 1px;
+}
+
+.passkey-form {
+  display: grid;
+  gap: 12px;
+}
+
+.passkey-form label {
+  margin-top: 5px;
+  color: #34435d;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.passkey-form input {
+  width: 100%;
+  min-height: 46px;
+  padding: 0 14px;
+  border: 1px solid #dce3ee;
+  border-radius: 8px;
+  font: inherit;
+  color: #17243b;
+  background: #fff;
+}
+
+.passkey-form input:focus {
+  outline: 2px solid #8ca7dc;
+  outline-offset: 2px;
+}
+
+.passkey-button {
+  min-height: 43px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 8px;
+  background: #456cb8;
+  color: #fff;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background .2s, opacity .2s;
+}
+
+.passkey-button:hover:not(:disabled) {
+  background: #345798;
+}
+
+.passkey-button:disabled {
+  opacity: .45;
+  cursor: not-allowed;
+}
+
+.passkey-button.secondary {
+  background: #eaf0fa;
+  color: #345798;
+}
+
+.passkey-button.secondary:hover:not(:disabled) {
+  background: #dce6f7;
+}
+
+.passkey-button.danger {
+  min-height: 34px;
+  padding: 0 12px;
+  background: #fff0f0;
+  color: #b44242;
+}
+
+.passkey-subsection {
+  margin-top: 30px;
+  padding-top: 25px;
+  border-top: 1px solid #edf0f5;
+}
+
+.passkey-list {
+  padding: 0;
+  margin: 15px 0;
+  list-style: none;
+}
+
+.passkey-list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 13px 0;
+  border-bottom: 1px solid #edf0f5;
+  color: #34435d;
+  font-size: 13px;
+}
+
+.passkey-date,
+.passkey-help {
+  color: #8490a3;
+  font-size: 11px;
+}
+
+.passkey-divider {
+  margin: 25px 0;
+  color: #8994a6;
+  font-size: 12px;
+  text-align: center;
+}
+
+.private-area {
+  margin-top: 30px;
+  padding: 23px;
+  border-radius: 10px;
+  background: #f4f7fc;
+}
+
+.passkey-message {
+  margin: 18px 0 0;
+  font-size: 13px;
+}
+
+.passkey-message.success {
+  color: #26734d;
+}
+
+.passkey-message.failure {
+  color: #bd3f3f;
+}
+
+@media (max-width: 600px) {
+  .passkey-panel {
+    padding: 22px 18px;
+  }
+
+  .passkey-heading {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .passkey-list li {
+    flex-wrap: wrap;
+  }
+
+  .passkey-date {
+    width: 100%;
+    order: 2;
+  }
+}
