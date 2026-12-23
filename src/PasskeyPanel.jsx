@@ -35,6 +35,7 @@ export default function PasskeyPanel() {
   const [message, setMessage] = useState('')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
+  const [passkeyName, setPasskeyName] = useState('')
 
   async function loadSession() {
     const data = await apiRequest('/api/session')
@@ -76,16 +77,24 @@ export default function PasskeyPanel() {
       body: JSON.stringify({}),
     })
 
-    const credential = await startRegistration({
-      optionsJSON: options,
-    })
+    let credential
+    try {
+      credential = await startRegistration({ optionsJSON: options })
+    } catch (err) {
+      setMessage('')
+      if (err.name === 'NotAllowedError') {
+        throw new Error('패스키 등록이 취소되었거나 시간이 초과되었습니다. 패스키는 저장되지 않았습니다.')
+      }
+      throw err
+    }
 
     const result = await apiRequest('/api/passkeys/register/verify', {
       method: 'POST',
-      body: JSON.stringify(credential),
+      body: JSON.stringify({ ...credential, passkeyName }),
     })
 
     setMessage(result.message)
+    setPasskeyName('')
     await loadSession()
   }
 
@@ -239,7 +248,7 @@ export default function PasskeyPanel() {
                 <ul className="passkey-list">
                   {passkeys.map((key, index) => (
                     <li key={key.id}>
-                      <span>패스키 {index + 1}</span>
+                      <span>{key.name || `패스키 ${index + 1}`}</span>
                       <span className="passkey-date">
                         {new Date(key.createdAt).toLocaleString('ko-KR')}
                       </span>
@@ -257,6 +266,17 @@ export default function PasskeyPanel() {
               )}
 
               {passkeys.length < 2 && (
+                <input
+                  value={passkeyName}
+                  onChange={event => setPasskeyName(event.target.value)}
+                  placeholder="패스키 이름 (예: 내 휴대폰)"
+                  aria-label="패스키 이름"
+                  maxLength={30}
+                  disabled={busy}
+                />
+              )}
+
+              {passkeys.length < 2 && (
                 <button
                   type="button"
                   className="passkey-button"
@@ -271,6 +291,7 @@ export default function PasskeyPanel() {
 
               <p className="passkey-help">
                 최대 2개까지 등록할 수 있으며 마지막 패스키는 삭제할 수 없습니다.
+                패스키를 저장한 기기나 계정을 모두 잃으면 이 계정은 복구할 수 없습니다.
               </p>
             </div>
 
@@ -279,6 +300,11 @@ export default function PasskeyPanel() {
                 <span className="passkey-status">PRIVATE AREA</span>
                 <h4>비공개 영역 접근 성공</h4>
                 <p>{privateProfile?.note}</p>
+                <ul>
+                  {privateProfile?.items?.map(item => (
+                    <li key={item.title}><strong>{item.title}</strong>: {item.content}</li>
+                  ))}
+                </ul>
                 <p>서버에서 로그인 세션과 계정 소유권을 확인했습니다.</p>
               </div>
             )}
@@ -308,6 +334,16 @@ export default function PasskeyPanel() {
                 placeholder="화면에 표시할 이름"
                 maxLength={40}
                 required
+                disabled={busy}
+              />
+
+              <label htmlFor="passkey-name">패스키 이름</label>
+              <input
+                id="passkey-name"
+                value={passkeyName}
+                onChange={event => setPasskeyName(event.target.value)}
+                placeholder="예: 내 휴대폰"
+                maxLength={30}
                 disabled={busy}
               />
 

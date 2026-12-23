@@ -51,4 +51,9 @@ export function initializeDatabase() {
     CREATE INDEX IF NOT EXISTS idx_challenges_user_purpose
     ON webauthn_challenges(user_id, purpose);
   `)
+
+  const columns = db.prepare('PRAGMA table_info(passkeys)').all()
+  if (!columns.some(column => column.name === 'name')) {
+    db.exec('ALTER TABLE passkeys ADD COLUMN name TEXT')
+  }
 }

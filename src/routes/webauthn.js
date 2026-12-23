@@ -63,7 +63,7 @@ function consumeChallenge(challenge, userId, purpose) {
 
 function getPasskeys(userId) {
   return db.prepare(`
-    SELECT id, credential_id, public_key, counter, transports, created_at
+    SELECT id, credential_id, public_key, counter, transports, created_at, name
     FROM passkeys
     WHERE user_id = ?
     ORDER BY id
@@ -138,7 +138,7 @@ router.get('/session', (req, res) => {
       user,
       passkeys: passkeys.map(key => ({
         id: key.id,
-        createdAt: key.created_at,
+        name: key.name, createdAt: key.created_at,
       })),
     })
   }
@@ -148,7 +148,7 @@ router.get('/session', (req, res) => {
     user,
     passkeys: passkeys.map(key => ({
       id: key.id,
-      createdAt: key.created_at,
+      name: key.name, createdAt: key.created_at,
     })),
   })
 })
@@ -228,9 +228,9 @@ router.post('/passkeys/register/verify', requireRegistrationOwner, asyncRoute(as
   db.prepare(`
     INSERT INTO passkeys (
       user_id, credential_id, public_key, counter,
-      transports, device_type, backed_up, created_at
+      transports, device_type, backed_up, created_at, name
     )
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
   `).run(
     user.id,
     credential.id,
@@ -239,7 +239,8 @@ router.post('/passkeys/register/verify', requireRegistrationOwner, asyncRoute(as
     JSON.stringify(credential.transports || []),
     info.credentialDeviceType,
     info.credentialBackedUp ? 1 : 0,
-    Date.now()
+    Date.now(),
+    String(req.body.passkeyName || '').trim().slice(0, 30) || `패스키 ${credential.id.slice(0, 6)}`
   )
 
   req.session.regenerate(error => {
@@ -401,6 +402,24 @@ router.post('/logout', (req, res) => {
   })
 })
 
+function privateProfileOf(userId) {
+  const user = getUser(userId)
+  return {
+    ownerId: user.id,
+    note: '아래 항목은 과제용으로 지어낸 가상의 내용입니다.',
+    items: [
+      { title: '프로젝트 메모', content: `${user.username}의 가상 프로젝트 메모` },
+      { title: '지원하려는 곳', content: `${user.username}의 가상 지원 목록` },
+      { title: '개인 회고', content: `${user.username}의 가상 회고` }
+    ]
+  }
+}
+
+// 주소에 다른 계정을 적어도 무시하고 세션의 본인 자료만 반환
+router.get('/private', requireLogin, (req, res) => {
+  res.json({ privateProfile: privateProfileOf(req.session.userId) })
+})
+
 // 비공개 영역: 서버에서 로그인 사용자만 허용
 router.get('/private/:userId', requireLogin, (req, res) => {
   if (req.params.userId !== req.session.userId) {
@@ -415,10 +434,7 @@ router.get('/private/:userId', requireLogin, (req, res) => {
 
   res.json({
     message: '비공개 영역 접근이 허용되었습니다.',
-    privateProfile: {
-      ownerId: user.id,
-      note: '이 영역은 로그인한 계정 본인만 접근할 수 있습니다.'
-    }
+    privateProfile: privateProfileOf(user.id)
   })
 })
 
