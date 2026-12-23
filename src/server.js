@@ -7,6 +7,7 @@ import { initializeDatabase } from './database/init.js'
 import webauthnRouter from './routes/webauthn.js'
 
 const app = express()
+app.set('trust proxy', 1)
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 const projectDir = path.resolve(currentDir, '..')
 const distDir = path.join(projectDir, 'dist')
