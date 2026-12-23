@@ -1,4 +1,5 @@
-﻿import { useEffect, useState } from 'react'
+﻿
+import { useEffect, useState } from 'react'
 import {
   startAuthentication,
   startRegistration,
@@ -30,6 +31,7 @@ export default function PasskeyPanel() {
   const [user, setUser] = useState(null)
   const [passkeys, setPasskeys] = useState([])
   const [privateProfile, setPrivateProfile] = useState(null)
+  const [registrationPending, setRegistrationPending] = useState(false)
   const [message, setMessage] = useState('')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
@@ -37,14 +39,21 @@ export default function PasskeyPanel() {
   async function loadSession() {
     const data = await apiRequest('/api/session')
 
-    if (data.authenticated) {
+    setRegistrationPending(data.registrationPending === true)
+
+    if (data.authenticated || data.registrationPending) {
       setUser(data.user)
       setPasskeys(data.passkeys || [])
+      setUsername(data.user.username)
 
-      const privateData = await apiRequest(
-        `/api/private/${encodeURIComponent(data.user.id)}`
-      )
-      setPrivateProfile(privateData.privateProfile)
+      if (data.authenticated) {
+        const privateData = await apiRequest(
+          `/api/private/${encodeURIComponent(data.user.id)}`
+        )
+        setPrivateProfile(privateData.privateProfile)
+      } else {
+        setPrivateProfile(null)
+      }
     } else {
       setUser(null)
       setPasskeys([])
@@ -59,6 +68,9 @@ export default function PasskeyPanel() {
   }, [])
 
   async function registerPasskey() {
+    setError('')
+    setMessage('패스키 등록을 진행해 주세요.')
+
     const options = await apiRequest('/api/passkeys/register/options', {
       method: 'POST',
       body: JSON.stringify({}),
@@ -77,6 +89,21 @@ export default function PasskeyPanel() {
     await loadSession()
   }
 
+  async function retryRegistration() {
+    setBusy(true)
+    setError('')
+    setMessage('')
+
+    try {
+      await registerPasskey()
+    } catch (err) {
+      setError(err.message || '패스키 등록에 실패했습니다.')
+      await loadSession().catch(() => {})
+    } finally {
+      setBusy(false)
+    }
+  }
+
   async function createAccount(event) {
     event.preventDefault()
     setBusy(true)
@@ -89,10 +116,12 @@ export default function PasskeyPanel() {
         body: JSON.stringify({ username, displayName }),
       })
 
-      setMessage('계정이 생성되었습니다. 이어서 패스키를 등록해 주세요.')
+      await loadSession()
+      setMessage('계정이 생성되었습니다. 첫 패스키를 등록해 주세요.')
       await registerPasskey()
     } catch (err) {
       setError(err.message || '계정 생성 또는 패스키 등록에 실패했습니다.')
+      await loadSession().catch(() => {})
     } finally {
       setBusy(false)
     }
@@ -163,6 +192,7 @@ export default function PasskeyPanel() {
       setUser(null)
       setPasskeys([])
       setPrivateProfile(null)
+      setRegistrationPending(false)
       setMessage(result.message)
     } catch (err) {
       setError(err.message || '로그아웃에 실패했습니다.')
@@ -185,7 +215,9 @@ export default function PasskeyPanel() {
           <>
             <div className="passkey-heading">
               <div>
-                <span className="passkey-status">AUTHENTICATED</span>
+                <span className="passkey-status">
+                  {registrationPending ? 'REGISTRATION PENDING' : 'AUTHENTICATED'}
+                </span>
                 <h3>{user.display_name}님, 환영합니다.</h3>
                 <p>계정 아이디: {user.username}</p>
               </div>
@@ -228,23 +260,28 @@ export default function PasskeyPanel() {
                 <button
                   type="button"
                   className="passkey-button"
-                  onClick={registerPasskey}
+                  onClick={retryRegistration}
                   disabled={busy}
                 >
-                  추가 패스키 등록
+                  {registrationPending
+                    ? '첫 패스키 등록 다시 시도'
+                    : '추가 패스키 등록'}
                 </button>
               )}
+
               <p className="passkey-help">
                 최대 2개까지 등록할 수 있으며 마지막 패스키는 삭제할 수 없습니다.
               </p>
             </div>
 
-            <div className="private-area">
-              <span className="passkey-status">PRIVATE AREA</span>
-              <h4>비공개 영역 접근 성공</h4>
-              <p>{privateProfile?.note}</p>
-              <p>서버에서 로그인 세션과 계정 소유권을 확인했습니다.</p>
-            </div>
+            {!registrationPending && (
+              <div className="private-area">
+                <span className="passkey-status">PRIVATE AREA</span>
+                <h4>비공개 영역 접근 성공</h4>
+                <p>{privateProfile?.note}</p>
+                <p>서버에서 로그인 세션과 계정 소유권을 확인했습니다.</p>
+              </div>
+            )}
           </>
         ) : (
           <>

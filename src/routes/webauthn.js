@@ -63,12 +63,13 @@ function consumeChallenge(challenge, userId, purpose) {
 
 function getPasskeys(userId) {
   return db.prepare(`
-    SELECT id, credential_id, public_key, counter, transports
+    SELECT id, credential_id, public_key, counter, transports, created_at
     FROM passkeys
     WHERE user_id = ?
     ORDER BY id
   `).all(userId)
 }
+
 
 function asyncRoute(handler) {
   return (req, res, next) => {
@@ -116,24 +117,39 @@ router.post('/accounts', (req, res) => {
 })
 
 // 현재 로그인 상태
+// 현재 로그인 또는 패스키 등록 대기 상태
 router.get('/session', (req, res) => {
-  if (!req.session.userId) {
-    return res.json({ authenticated: false })
-  }
-
-  const user = getUser(req.session.userId || req.session.pendingUserId)
+  const userId = req.session.userId || req.session.pendingUserId
+  const user = userId ? getUser(userId) : null
 
   if (!user) {
-    return res.json({ authenticated: false })
+    return res.json({
+      authenticated: false,
+      registrationPending: false,
+    })
+  }
+
+  const passkeys = getPasskeys(user.id)
+
+  if (!req.session.userId) {
+    return res.json({
+      authenticated: false,
+      registrationPending: true,
+      user,
+      passkeys: passkeys.map(key => ({
+        id: key.id,
+        createdAt: key.created_at,
+      })),
+    })
   }
 
   res.json({
     authenticated: true,
     user,
-    passkeys: getPasskeys(user.id).map(key => ({
+    passkeys: passkeys.map(key => ({
       id: key.id,
-      createdAt: key.created_at
-    }))
+      createdAt: key.created_at,
+    })),
   })
 })
 
